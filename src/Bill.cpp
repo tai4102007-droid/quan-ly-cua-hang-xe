@@ -1,161 +1,160 @@
-#include"Bill.h"
-#include<iostream>
-#include<iomanip>
-#include<cmath>
-static std::string dinhDangTien(double soTien)
-{
-    bool laSoAm = false;
-    if(soTien<0)
-    {
-        laSoAm = true;
-        soTien = -soTien;
-    }
-    long long tien = (long long )(soTien + 0.5);
-    std::string so = std::to_string(tien);
-    std::string kq = "";
-    int n = so.size();
-    for(int i = 0; i < n; i++)
-    {
-        kq += so[i];
-        int conlai = n -1 -i;
-        if( conlai > 0 && conlai%3 == 0)
-        {
-            kq +='.';
+#include "Bill.h"
+#include "LoiCuaHang.h"
+
+#include <cctype>
+#include <cmath>
+#include <iomanip>
+#include <iostream>
+#include <sstream>
+
+namespace {
+
+bool chiChuaKhoangTrang(const std::string& chuoi) {
+    for (char c : chuoi) {
+        if (!std::isspace(static_cast<unsigned char>(c))) {
+            return false;
         }
     }
-    if (laSoAm) 
-    {
-        kq = "-" + kq;
-    }
-    return kq;
+    return true;
 }
-static Vehicle* saoChepXe(const Vehicle* xe)
-{
-    if(xe == nullptr )
-    {
-        return nullptr;
+
+void kiemTraTruongVanBan(const std::string& giaTri, const std::string& tenTruong) {
+    if (giaTri.empty() || chiChuaKhoangTrang(giaTri)) {
+        throw LoiCuaHang(tenTruong + " khong duoc de trong.");
     }
-    const Car* car= dynamic_cast<const Car*>(xe);
-    if(car != nullptr)
-    {
-        return new Car(*car);
+    if (giaTri.find('|') != std::string::npos) {
+        throw LoiCuaHang(tenTruong + " khong duoc chua ky tu '|'.");
     }
-    const Motorbike* moto = dynamic_cast<const Motorbike*>(xe);
-    if(moto!=nullptr)
-    {
-        return new Motorbike(*moto);
-    }
-    const Truck* truck = dynamic_cast<const Truck*>(xe);
-    if (truck != nullptr) 
-    {
-        return new Truck(*truck);
-    }
-    return nullptr;
 }
-void Bill::xoaDanhSach()
-{
-    for (Vehicle* xe : danhSachXe) 
-    {
-        delete xe;
+
+std::string dinhDangSoThuc(double giaTri) {
+    if (giaTri == 0.0) {
+        return "0";
     }
-    danhSachXe.clear();
-}
-void Bill::saoChepDanhSach(const Bill& other)
-{
-    for (const Vehicle* xe : other.danhSachXe)
-    {
-        Vehicle* banSao = saoChepXe(xe);
-        if (banSao != nullptr) 
-        {
-            danhSachXe.push_back(banSao);
+    std::ostringstream oss;
+    oss << std::fixed << std::setprecision(2) << giaTri;
+    std::string ketQua = oss.str();
+    std::size_t viTriCham = ketQua.find('.');
+    if (viTriCham != std::string::npos) {
+        while (!ketQua.empty() && ketQua.back() == '0') {
+            ketQua.pop_back();
+        }
+        if (!ketQua.empty() && ketQua.back() == '.') {
+            ketQua.pop_back();
         }
     }
+    return ketQua;
 }
-Bill::Bill(): tongTien(0) {}
-Bill::Bill(const std::string& ma, const std::string& ngay)
-: maHoaDon(ma), ngayLap(ngay), tongTien{0} {}
-Bill::~Bill()
-{
-    xoaDanhSach();
-}
-Bill::Bill(const Bill& other)
-{
-    maHoaDon = other.maHoaDon;
-    ngayLap  = other.ngayLap;
-    tongTien = other.tongTien;
-    saoChepDanhSach(other);
-}
-Bill& Bill ::operator=(const Bill& other)
-{
-    if(this!= &other)
-    {
-        xoaDanhSach();
-        maHoaDon = other.maHoaDon;
-        ngayLap = other.ngayLap;
-        tongTien = other.tongTien;
-        saoChepDanhSach(other);
+
+} 
+
+Bill::Bill(const std::string& maHD,
+           const Customer& kh,
+           const std::string& ngay,
+           double giamGia)
+    : maHoaDon(maHD),
+      khachHang(kh),
+      ngayLap(ngay),
+      giamGia(giamGia) {
+    kiemTraTruongVanBan(maHD, "Ma hoa don");
+    kiemTraTruongVanBan(ngay, "Ngay lap");
+    if (!(giamGia >= 0.0 && giamGia <= 100.0)) {
+        throw LoiCuaHang("Phan tram giam gia phai nam trong khoang tu 0 den 100.");
     }
-    return *this;
 }
-std::string Bill::getMaHoaDon() const 
-{ 
-    return maHoaDon; 
+
+std::string Bill::getMaHoaDon() const {
+    return maHoaDon;
 }
-std::string Bill::getNgayLap() const 
-{ 
-    return ngayLap; 
+
+std::string Bill::getMaKH() const {
+    return khachHang.getMaKH();
 }
-double Bill::getTongTien() const 
-{ 
-    return tongTien; 
+
+const Customer& Bill::getKhachHang() const {
+    return khachHang;
 }
-const std::vector< Vehicle*>& Bill::getDanhSachXe() const 
-{ 
-    return danhSachXe; 
+
+std::string Bill::getNgayLap() const {
+    return ngayLap;
 }
-void Bill::themXe( const Vehicle* xe)
-{
-    Vehicle* banSao = saoChepXe(xe);
-    if(banSao==nullptr)
-    {
-        return;
+
+double Bill::getGiamGia() const {
+    return giamGia;
+}
+
+void Bill::themDong(const Vehicle& xe, int soLuong) {
+    BillItem dong(xe, soLuong);
+    themDong(dong);
+}
+
+void Bill::themDong(const BillItem& dong) {
+    const Vehicle& xeMoi = dong.getXe();
+    for (BillItem& hienCo : danhSachDong) {
+        if (hienCo.getXe() == xeMoi &&
+            std::fabs(hienCo.getXe().getGiaBan() - xeMoi.getGiaBan()) <= 1e-6) {
+            hienCo.tangSoLuong(dong.getSoLuong());
+            return;
+        }
     }
-    banSao->setSoLuongTon(1);
-    danhSachXe.push_back(banSao);
-    tongTien+=banSao->getGiaBan();   
+    danhSachDong.push_back(dong);
 }
-double Bill::tinhTongTien()
-{
-    tongTien = 0;
-    for (const Vehicle* xe : danhSachXe)
-    {
-        tongTien += xe->getGiaBan();
-    }
-    return tongTien;
+
+const std::vector<BillItem>& Bill::getDanhSachDong() const {
+    return danhSachDong;
 }
-void Bill::inHoaDon() const 
-{
-    std::cout << " HOA DON " << maHoaDon <<"\n";
-    std::cout << "Ngay lap " << ngayLap<<"\n";
-    std::cout << std::left << std::setw(4)<<"STT"<<"| Thong tin xe\n";
-    int stt = 1;
-    for(const Vehicle* xe :danhSachXe )
-    {
-        std::cout << std:: left << std::setw(4) << stt++ << "| "<< *xe << "\n";
+
+double Bill::tinhTongTien() const {
+    double tamTinh = 0.0;
+    for (const BillItem& dong : danhSachDong) {
+        tamTinh += dong.tinhThanhTien();
     }
-    std::cout << "Tong tien: " << dinhDangTien(tongTien) << " VND \n";
+    return tamTinh * (1.0 - giamGia / 100.0);
 }
-Bill Bill::operator+(const Bill& other) const
-{
-    Bill ketQua(maHoaDon, ngayLap);
-    for (const Vehicle* xe : danhSachXe)
-    {
-        ketQua.themXe(xe);
+
+void Bill::inHoaDon() const {
+    double tamTinh = 0.0;
+    std::cout << "================ HOA DON ================\n"
+              << "Ma hoa don: " << maHoaDon << '\n'
+              << "Ngay lap: " << ngayLap << '\n'
+              << "--- Khach hang ---\n";
+    khachHang.hienThiThongTin();
+    std::cout << "--- Danh sach xe mua ---\n";
+    for (std::size_t i = 0; i < danhSachDong.size(); ++i) {
+        const BillItem& dong = danhSachDong[i];
+        const Vehicle& xe = dong.getXe();
+        double thanhTien = dong.tinhThanhTien();
+        tamTinh += thanhTien;
+        std::cout << (i + 1) << ". [" << xe.getLoaiXe() << "] "
+                  << xe.getMaXe() << " - " << xe.getTenXe()
+                  << " (" << xe.getMauSac() << ")"
+                  << " | Don gia: " << dinhDangSoThuc(xe.getGiaBan()) << " VND"
+                  << " | SL: " << dong.getSoLuong()
+                  << " | Thanh tien: " << dinhDangSoThuc(thanhTien) << " VND\n";
     }
-    for(const Vehicle* xe: other.danhSachXe)
-    {
-        ketQua.themXe(xe);
+    double tienGiam = tamTinh * (giamGia / 100.0);
+    double tongTien = tamTinh - tienGiam;
+    std::cout << "-----------------------------------------\n"
+              << "Tam tinh: " << dinhDangSoThuc(tamTinh) << " VND\n"
+              << "Giam gia (" << dinhDangSoThuc(giamGia) << "%): -"
+              << dinhDangSoThuc(tienGiam) << " VND\n"
+              << "Tong tien: " << dinhDangSoThuc(tongTien) << " VND\n"
+              << "=========================================\n";
+}
+
+Bill Bill::operator+(const Bill& other) const {
+    if (!(khachHang == other.khachHang)) {
+        throw LoiCuaHang("Khong the gop hoa don khac khach hang.");
     }
-    ketQua.tinhTongTien();
+    if (std::fabs(giamGia - other.giamGia) > 1e-6) {
+        throw LoiCuaHang("Khong the gop hoa don khac muc giam gia.");
+    }
+    Bill ketQua(maHoaDon + "+" + other.maHoaDon, khachHang, ngayLap, giamGia);
+    for (const BillItem& dong : danhSachDong) {
+        ketQua.themDong(dong);
+    }
+    for (const BillItem& dong : other.danhSachDong) {
+        ketQua.themDong(dong);
+    }
     return ketQua;
 }
