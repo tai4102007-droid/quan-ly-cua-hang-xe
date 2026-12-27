@@ -1,0 +1,16 @@
+KH01|Nguyen Van An|0901234567|123 Le Loi, Quan 1, TP.HCM
+KH02|Tran Thi Binh|0912345678|45 Tran Hung Dao, Hoan Kiem, Ha Noi
+KH03|Le Hoang Cuong|+84987654321|78 Nguyen Van Linh, Hai Chau, Da Nang
+KH04|Pham Minh Duc|0934567890|12 Vo Nguyen Giap, Thanh Khe, Da Nang
+KH05|Hoang Thu Ha|0945678901|56 Cau Giay, Cau Giay, Ha Noi
+KH06|Vo Quoc Khanh|0978901234|210 Ly Thuong Kiet, Ninh Kieu, Can Tho
+KH07|Bui Ngoc Anh|0351112233|18 Nguyen Trai, Thanh Xuan, Ha Noi
+KH08|Le Nguyen Gia Bao|0352223344|92 Cach Mang Thang 8, Quan 3, TP.HCM
+KH09|Nguyen Thi Ngoc Bich|0353334455|34 Le Duan, Hai Chau, Da Nang
+KH10|Hoang Minh Chung|0354445566|105 Kim Ma, Ba Dinh, Ha Noi
+KH11|Vu Duc Duy|0355556677|67 Lach Tray, Ngo Quyen, Hai Phong
+KH12|Dinh Phu Hai|0356667788|22 Phan Chu Trinh, Nha Trang, Khanh Hoa
+KH13|Mai Viet Hoang|0357778899|140 Dien Bien Phu, Binh Thanh, TP.HCM
+KH14|Tran Thi Bao Ngoc|0358889900|51 Hung Vuong, Phu Hoi, Hue
+KH15|Doan Ky Son|0359990011|88 Quang Trung, Ha Dong, Ha Noi
+KH16|Le Quoc Vuong|0381234567|15 Tran Phu, Ninh Kieu, Can Tho

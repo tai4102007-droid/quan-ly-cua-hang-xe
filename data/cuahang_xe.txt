@@ -1,0 +1,15 @@
+Car|CAR01|Toyota Vios 1.5G|Toyota|2024|Trang|592000000|5|Xang|106|1075|5|CVT
+Car|CAR02|Toyota Vios 1.5G|Toyota|2024|Den|592000000|3|Xang|106|1075|5|CVT
+Car|CAR03|Mazda CX-5 2.0 Premium|Mazda|2025|Do|829000000|4|Xang|154|1510|5|AT
+Car|CAR04|Toyota Camry 2.5HEV|Toyota|2025|Bac|1460000000|2|Hybrid|230|1650|5|e-CVT
+Car|CAR05|Mercedes-Benz GLC 300|Mercedes-Benz|2025|Den|2799000000|2|Xang|258|1925|5|9G-TRONIC
+Car|CAR06|VinFast VF 9 Plus|VinFast|2025|Xanh|1599000000|0|Dien|402|2830|7|Tu dong 1 cap
+Motorbike|MB01|Honda SH 160i|Honda|2024|Den|102000000|8|Xang|16.6|134|157|Xe tay ga
+Motorbike|MB02|Honda Wave Alpha 110|Honda|2024|Do|18900000|15|Xang|8.2|97|110|Xe so
+Motorbike|MB03|Yamaha Exciter 155 VVA|Yamaha|2024|Xanh|52000000|10|Xang|17.7|121|155|Xe con tay
+Motorbike|MB04|Honda CBR650R|Honda|2025|Do|254900000|2|Xang|93.9|208|649|Xe phan khoi lon
+Motorbike|MB05|Vespa Sprint S 150|Piaggio|2024|Trang|96500000|1|Xang|12.7|130|155|Xe tay ga
+Truck|TR01|Isuzu QKR 270|Isuzu|2023|Xanh|550000000|3|Dau Diesel|105|2300|2.5|6
+Truck|TR02|Hino 300 Series|Hino|2024|Trang|720000000|2|Dau Diesel|136|2850|3.5|6
+Truck|TR03|Hyundai Mighty N250SL|Hyundai|2024|Xanh|515000000|4|Dau Diesel|130|2200|2.4|6
+Truck|TR04|Fuso Canter TF7.5|Mitsubishi Fuso|2025|Trang|980000000|2|Dau Diesel|150|3650|5.5|6
