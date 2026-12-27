@@ -1,372 +1,635 @@
-#include "shop.h"
-#include "filemanager.h"
-#include<iostream>
-#include<ctime>
-#include<fstream>
-#include<iomanip>
-#include<sstream>
-using namespace std;
-string doichuthuong(string s){
-    int n=s.size();
-    for( int i=0;i<n;i++){
-        if(s[i]>='A' && s[i]<='Z'){
-            s[i]=s[i]+32;
-        }
+#include "Shop.h"
+#include "FileManager.h"
+#include "LoiCuaHang.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <ctime>
+#include <iomanip>
+#include <iostream>
+#include <limits>
+#include <set>
+#include <sstream>
+#include <stdexcept>
+#include <utility>
+
+namespace {
+
+std::string chuyenChuThuong(const std::string& s) {
+    std::string ketQua;
+    ketQua.reserve(s.size());
+    for (char c : s) {
+        ketQua.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
     }
-    return s;
+    return ketQua;
 }
-bool chuachuoi(const string &s,const string &tk){
-    int n=s.size();
-    int m=tk.size();
-    for(int i=0;i+m<=n;i++){
-        int j=0;
-        while(j<m && s[i+j]==tk[j]){
-            j++;
-        }
-        if(j==m){
-            return true;
-        }
-    }return false;
-}
-bool ladongtrong(const string &dong){
-    int n=dong.size();
-    for(int i=0;i<n;i++){
-        if(dong[i]!=' ' && dong[i]!='\t'){
+
+bool chiChuaKhoangTrang(const std::string& s) {
+    for (char c : s) {
+        if (!std::isspace(static_cast<unsigned char>(c))) {
             return false;
         }
     }
     return true;
 }
-int timvitrixe(const vector<vehicle*>&ds,const string &maxe ){
-    int n=ds.size();
-    for(int i=0;i<n;i++){
-        if(ds[i]->getmaxe()==maxe){
-            return i;
-        }
+
+void kiemTraTruongVanBan(const std::string& giaTri, const std::string& tenTruong) {
+    if (giaTri.empty() || chiChuaKhoangTrang(giaTri)) {
+        throw LoiCuaHang(tenTruong + " khong duoc de trong.");
     }
-    return -1;
-}
-void sapxepgia(vector<vehicle*>&ds,bool tangdan){
-    int n=ds.size();
-    for (int i=0;i<n-1;i++){
-        for(int j=0;j<n-i-1;j++){
-            bool saithutu=tangdan ? (*ds[j]>*ds[j+1]) : (*ds[j]<*ds[j+1]);
-            if(saithutu){
-                vehicle*tam=ds[i];
-                ds[j]=ds[j+1];
-                ds[j+1]=tam;
-            }
-        }
+    if (giaTri.find('|') != std::string::npos) {
+        throw LoiCuaHang(tenTruong + " khong duoc chua ky tu '|'.");
     }
 }
-void congdonloai(vector<thongkeloai>&ds,const string &loai,int them){
-    int n=ds.size();
-    for(int i=0;i<n;i++){
-        if(ds[i].loai==loai){
-            ds[i].soluong+=them;
-            return;
+
+void kiemTraHopLeXe(const Vehicle& xe) {
+    kiemTraTruongVanBan(xe.getMaXe(), "Ma xe");
+    kiemTraTruongVanBan(xe.getTenXe(), "Ten xe");
+    kiemTraTruongVanBan(xe.getHangSanXuat(), "Hang san xuat");
+    kiemTraTruongVanBan(xe.getMauSac(), "Mau sac");
+    kiemTraTruongVanBan(xe.getLoaiNhienLieu(), "Loai nhien lieu");
+
+    if (xe.getNamSanXuat() < 1900 || xe.getNamSanXuat() > 2100) {
+        throw LoiCuaHang("Nam san xuat phai nam trong khoang 1900..2100.");
+    }
+    if (!(xe.getGiaBan() > 0.0) || !std::isfinite(xe.getGiaBan())) {
+        throw LoiCuaHang("Gia ban phai lon hon 0.");
+    }
+    if (xe.getSoLuongTon() < 0) {
+        throw LoiCuaHang("So luong ton khong duoc am.");
+    }
+    if (!(xe.getCongSuat() > 0.0) || !std::isfinite(xe.getCongSuat())) {
+        throw LoiCuaHang("Cong suat phai lon hon 0.");
+    }
+    if (!(xe.getTrongLuong() > 0.0) || !std::isfinite(xe.getTrongLuong())) {
+        throw LoiCuaHang("Trong luong phai lon hon 0.");
+    }
+}
+
+int tachSoHoaDon(const std::string& maHD) {
+    if (maHD.size() < 3) {
+        return 0;
+    }
+    if (std::tolower(static_cast<unsigned char>(maHD[0])) != 'h' ||
+        std::tolower(static_cast<unsigned char>(maHD[1])) != 'd') {
+        return 0;
+    }
+    std::string phanSo = maHD.substr(2);
+    for (char c : phanSo) {
+        if (!std::isdigit(static_cast<unsigned char>(c))) {
+            return 0;
         }
     }
-    thongkethang moi;
-    moi.thang=thang;
-    moi.doanhthu=them;
-    ds.push_back(moi);
-}
-void sapxepthongkethang(vector<thongkethag>&ds){
-    int n=ds.size();
-    for(int i=0;i<n-1;++i){
-        for(int j=0;j<n-1-i;++j){
-            thongkethang tam=ds[j];
-            ds[j]=ds[j+1];
-            ds[j+1]=tam;
-        }
+    try {
+        return std::stoi(phanSo);
+    } catch (const std::out_of_range&) {
+        return 0;
     }
 }
-bill taohoadonrong(){
-    return bill("", "");
-}
-string taomahoadon(int sothutu){
-    ostringstream oss;
-    oss << "HD" <<setfill('0') << setw(4) << sothutu;
+
+std::string taoMaHoaDon(int soThuTu) {
+    std::ostringstream oss;
+    oss << "HD" << std::setw(2) << std::setfill('0') << soThuTu;
     return oss.str();
 }
-string layngayhientai(){
-    time_t baygio=time(nullptr);
-    tm* tg=localtime(&baygio);
-    if(tg==nullptr){
-        return "1970-01-01";
-    }
-    char buf[16];
-    strftime(buf,sizeof(buf),"%y-%m-%d",tg);
-    return buf;
-}
-vector<string>tachchuoishop(const string& dong,char dau){
-    vector<string>ketqua;
-    istringstream iss(dong);
-    string truong;
-    while(getline(iss,truong,dau)){
-        ketqua.push_back(truong);
-    }
-    if(!dong.empty()&& dong[dong.size()-1]==dau){
-        ketqua.pushback("");
-    }
-    return ketqua;
-}
-bool tontaifile(const string& duongdan){
-    ifstream in(duongdan);
-    return in.good();
-}
-//ghi thong tin khachhang
-void ghikhachhang(const string& duongdan,const vector<customer>& ds){
-    ofstream out (duongdan);
-    if(!out){
-        cerr<<"khong mo duoc file de ghi:"<<duongdan<<"\n";
-        return;
-    }
-    int n=ds.size();
-    for (int i=0;i<n;++i){
-        out<<ds[i].getmakh()<<'|'<<ds[i].gethoten()<<'|' << ds[i].getsodienthoai()<<'|'<< ds[i].getdiachi()<<'\n';
-    }
-}
-vector<customer>dockhachhang(const string& duongdan){
-    vector<customer>ketqua;
-    ifstream in(duongdan);
-    string dong;
-    int sodong=0;
-    while(getline(in,dong)){
-        ++sodong;
-        if(ladongtrong(dong))||dong[0]=='#'){
-            continue;
-        }
-        vector<string>cot=tachchuoishop(dong,'|');
-        if(cot.size()!=4){
-            cerr << "canh bao:"<<duongdan<<"dong"<<sodong<<"sai dinh dang,bo qua.\n";
-            continue;
-        }
-        ketqua.push_back(customer(cot[0],cot[1],cot[2],cot[3]));
-    }
-    return ketqua;
-}
-shop::shop(const string& ten):tencuahang(ten){}
-shop::~shop(){
-    int n =danhsachxe.size();
-    for(int i=0;i<n;++i){
-        delete danhsachxe[i];
-    }
-}
-const string& shop::gettencuahang()const {return tencuahang;}
-const vector<vehicle*>& shop::getdanhsachxe() const {return danhsachxe;}
-const vector<customer>& shop::getdanhsachkh()const {return danhsachkh;}
-const vector<bill>& shop::getdanhsachhoadon()const {return danhsachhoadon;}
-bool shopp::themxe(vehicle* xe){
-    if(xe=nullptr){
-        return false;
-    }
-    if(timvitrixe(danhsachxe,xe->getmaxe())!=-1){
-        return false;
-    }
-    danhsachxe.push_back(xe);
-    return true;
-}
-bool shop::suaxe(const string& maxe,vehicle* xemoi){
-    if(xemoi==nullptr){
-        return false;
-    }
-    int vitri=timvitrixe(danhsachxe,maxe);
-    if(vitri==-1){
-        return false;
-    }
-    if(danhsachxe[vitri]==xemoi){
-        return true;
-    }
-    int vitritrung=timvitrixe(danhsachxe,xemoi->getmaxe());
-    if(vitritrung!=-1&&vitritrung!=vitri){
-        return false;
-    }
-    delete dachsachxe[vitri]=xemoi;
-    return true;
-}
-bool shop::xoaxe(const string& maxe){
-    int vitri=timvitrixe(danhsachxe,maxe);
-    if(vitri==-1){
-        return false;
-    }
-    delete danhsachxe[vitri];
-    int n=danhsachxe.size();
-    for(int i=vitri;i<n-1;++i){
-        danhsachxe[i]=danhsachxe[i+1];
-        danhsachxe.pop_back();
-        return true;
-    }
-}
-vector<vehicle*>shop::timkiemtheoloai(const string& loai)const{
-    vector<vehicle*>ketqua;
-    int n=danhsachxe.size();
-    for(int i=0;i<n++i){
-        if(danhsachxe[i]->getloaixe()==loai){
-            ketqua.pushback(danhsachxe[i]);
-        }
-    }
-    return ketqua;
-}
-void shopp::sapxeptheogia(bool tangdan){
-    sapxepgia(danhsachxe,tangdan);
-}
-void shop::sapxeptheoloai(){
-    int n=danhsachxe.size();
-    for(int i=0;i<n-1;++i){
-        for(int j=0;j<n-1-i;++j){
-            vehicle* a=danhsachxe[j];
-            vehicle* b=danhsachxe[j+1];
-            bool saithutu;
-            if(a->getloaixe()!=b->getloaixe()){
-                saithutu=a->getloaixe() > b->getloaixe();
-            }else{
-                saithutu=(*a>*b);
-            }
-            if(saithutu){
-                danhsachxe[j]=b;
-                danhsachxe[j+1]=a;
-            }
-        }
-    }
-}
-bill shop::banxe(const string& maxe,const customer& kh ,int soluong){
-    int vitri=timvitrixe(danhsachxe,maxe);
-    if(vitri==-1){
-        return taohoadonrong();
-    }
-    vehicle* xe=danhsachxe[vitri];
-    if (soLuong <= 0 || soLuong > xe->getSoLuongTon()) {
-        return taoHoaDonRong();
-    }
 
-    // Buoc 2: khach moi thi them vao danh sach (so bang Customer::operator==, tuc cung maKH).
-    bool daCoKhach = false;
-    int soKhach = danhSachKH.size();
-    for (int i = 0; i < soKhach; ++i) {
-        if (danhSachKH[i] == kh) {
-            daCoKhach = true;
+std::string layNgayHienTai() {
+    std::time_t now = std::time(nullptr);
+    std::tm tmBuf{};
+#ifdef _WIN32
+    localtime_s(&tmBuf, &now);
+#else
+    localtime_r(&now, &tmBuf);
+#endif
+    std::ostringstream oss;
+    oss << (tmBuf.tm_year + 1900) << '-'
+        << std::setw(2) << std::setfill('0') << (tmBuf.tm_mon + 1) << '-'
+        << std::setw(2) << std::setfill('0') << tmBuf.tm_mday;
+    return oss.str();
+}
+
+std::string trichThang(const std::string& ngayLap) {
+    if (ngayLap.size() >= 7 && ngayLap[4] == '-') {
+        return ngayLap.substr(0, 7);
+    }
+    return ngayLap;
+}
+
+} 
+Shop::Shop(const std::string& tenCuaHang)
+    : tenCuaHang(tenCuaHang) {
+    if (tenCuaHang.empty() || chiChuaKhoangTrang(tenCuaHang)) {
+        throw LoiCuaHang("Ten cua hang khong duoc de trong.");
+    }
+}
+
+std::string Shop::getTenCuaHang() const {
+    return tenCuaHang;
+}
+
+const std::vector<std::unique_ptr<Vehicle>>& Shop::getDanhSachXe() const {
+    return danhSachXe;
+}
+
+const std::vector<Customer>& Shop::getDanhSachKH() const {
+    return danhSachKH;
+}
+
+const std::vector<Bill>& Shop::getDanhSachHoaDon() const {
+    return danhSachHoaDon;
+}
+
+Vehicle* Shop::timTheoMa(const std::string& maXe) {
+    for (auto& xe : danhSachXe) {
+        if (xe && xe->getMaXe() == maXe) {
+            return xe.get();
+        }
+    }
+    return nullptr;
+}
+
+const Vehicle* Shop::timTheoMa(const std::string& maXe) const {
+    for (const auto& xe : danhSachXe) {
+        if (xe && xe->getMaXe() == maXe) {
+            return xe.get();
+        }
+    }
+    return nullptr;
+}
+
+void Shop::kiemTraDu(const std::string& maXe, int soLuong) const {
+    if (soLuong <= 0) {
+        throw LoiCuaHang("So luong mua phai lon hon 0 cho ma xe: " + maXe);
+    }
+    const Vehicle* xe = timTheoMa(maXe);
+    if (!xe) {
+        throw LoiCuaHang("Khong tim thay xe trong kho: " + maXe);
+    }
+    if (xe->getSoLuongTon() < soLuong) {
+        throw LoiCuaHang("Khong du so luong ton cho xe " + maXe +
+                         " (con " + std::to_string(xe->getSoLuongTon()) +
+                         ", yeu cau " + std::to_string(soLuong) + ").");
+    }
+}
+
+void Shop::themXe(std::unique_ptr<Vehicle> xe) {
+    if (!xe) {
+        throw LoiCuaHang("Khong the them xe rong (nullptr).");
+    }
+    kiemTraHopLeXe(*xe);
+    if (timTheoMa(xe->getMaXe()) != nullptr) {
+        throw LoiCuaHang("Ma xe da ton tai trong kho: " + xe->getMaXe());
+    }
+    danhSachXe.push_back(std::move(xe));
+}
+
+void Shop::suaXe(const std::string& maXeCu, std::unique_ptr<Vehicle> xeMoi) {
+    if (!xeMoi) {
+        throw LoiCuaHang("Thong tin xe moi khong duoc rong (nullptr).");
+    }
+    kiemTraHopLeXe(*xeMoi);
+
+    std::size_t viTri = danhSachXe.size();
+    for (std::size_t i = 0; i < danhSachXe.size(); ++i) {
+        if (danhSachXe[i] && danhSachXe[i]->getMaXe() == maXeCu) {
+            viTri = i;
             break;
         }
     }
-    if (!daCoKhach) {
-        danhSachKH.push_back(kh);
+    if (viTri == danhSachXe.size()) {
+        throw LoiCuaHang("Khong tim thay xe can sua: " + maXeCu);
     }
 
-    // Buoc 3: lap hoa don. Moi lan themXe, Bill tu tao BAN SAO xe (hoa don khong dung chung con tro voi kho).
-    Bill hoaDon(taoMaHoaDon(danhSachHoaDon.size() + 1), layNgayHienTai());
-    for (int i = 0; i < soLuong; ++i) {
-        hoaDon.themXe(xe);
+    if (xeMoi->getMaXe() != maXeCu && timTheoMa(xeMoi->getMaXe()) != nullptr) {
+        throw LoiCuaHang("Ma xe moi da trung voi xe khac trong kho: " + xeMoi->getMaXe());
     }
-    hoaDon.tinhTongTien();
 
-    // Buoc 4: tru ton kho, luu hoa don, tra ve ban sao cho Main in.
-    xe->setSoLuongTon(xe->getSoLuongTon() - soLuong);
-    danhSachHoaDon.push_back(hoaDon);
-    return hoaDon;
+    danhSachXe[viTri] = std::move(xeMoi);
 }
 
-// =====================================================================
-// THONG KE
-// =====================================================================
-
-vector<ThongKeLoai> Shop::thongKeSoLuongBanTheoLoai() const {
-    vector<ThongKeLoai> ketQua;
-    int soHoaDon = danhSachHoaDon.size();
-    for (int i = 0; i < soHoaDon; ++i) {              // duyet tung hoa don
-        const vector<Vehicle*>& dsXe = danhSachHoaDon[i].getDanhSachXe();
-        int soXe = dsXe.size();
-        for (int j = 0; j < soXe; ++j) {              // duyet tung xe trong hoa don do
-            congDonLoai(ketQua, dsXe[j]->getLoaiXe(), 1);  // moi xe ban ra cong them 1 cho loai cua no
+void Shop::xoaXe(const std::string& maXe) {
+    for (auto it = danhSachXe.begin(); it != danhSachXe.end(); ++it) {
+        if (*it && (*it)->getMaXe() == maXe) {
+            if ((*it)->getSoLuongTon() > 0) {
+                throw LoiCuaHang("Khong the xoa xe " + maXe +
+                                 " vi van con ton kho (" +
+                                 std::to_string((*it)->getSoLuongTon()) + ").");
+            }
+            danhSachXe.erase(it);
+            return;
         }
     }
-    sapXepThongKeLoai(ketQua);
-    return ketQua;
+    throw LoiCuaHang("Khong tim thay xe can xoa: " + maXe);
 }
 
-vector<ThongKeThang> Shop::thongKeDoanhThuTheoThang() const {
-    vector<ThongKeThang> ketQua;
-    int soHoaDon = danhSachHoaDon.size();
-    for (int i = 0; i < soHoaDon; ++i) {
-        const Bill& hd = danhSachHoaDon[i];
-        const string& ngay = hd.getNgayLap();  // "2026-11-02"
-        if (ngay.size() < 7) {                       // ngay hong thi bo qua, khong lam sap chuong trinh
+std::vector<Vehicle*> Shop::timKiemXe(const std::string& tuKhoa) const {
+    std::vector<Vehicle*> ketQua;
+    if (tuKhoa.empty() || chiChuaKhoangTrang(tuKhoa)) {
+        return ketQua;
+    }
+    std::string tuKhoaThuong = chuyenChuThuong(tuKhoa);
+    for (const auto& xe : danhSachXe) {
+        if (!xe) {
             continue;
         }
-        // Lay 7 ky tu dau cua ngay: "2026-11-02" -> "2026-11".
-        string thang = "";
-        for (int j = 0; j < 7; ++j) {
-            thang += ngay[j];
+        bool khop =
+            chuyenChuThuong(xe->getMaXe()).find(tuKhoaThuong) != std::string::npos ||
+            chuyenChuThuong(xe->getTenXe()).find(tuKhoaThuong) != std::string::npos ||
+            chuyenChuThuong(xe->getHangSanXuat()).find(tuKhoaThuong) != std::string::npos ||
+            chuyenChuThuong(xe->getMauSac()).find(tuKhoaThuong) != std::string::npos ||
+            chuyenChuThuong(xe->getLoaiNhienLieu()).find(tuKhoaThuong) != std::string::npos ||
+            chuyenChuThuong(xe->getLoaiXe()).find(tuKhoaThuong) != std::string::npos;
+        if (khop) {
+            ketQua.push_back(xe.get());
         }
-        congDonThang(ketQua, thang, hd.getTongTien());
-    }
-    sapXepThongKeThang(ketQua);
-    return ketQua;
-}
-
-vector<Vehicle*> Shop::top10XeGiaCaoNhat() const {
-    vector<Vehicle*> banSao = danhSachXe;  // sao chep CON TRO, khong dong vao thu tu trong Shop
-    sapXepGia(banSao, false);                   // dat -> re
-
-    vector<Vehicle*> ketQua;
-    int n = banSao.size();
-    for (int i = 0; i < n && i < 10; ++i) {
-        ketQua.push_back(banSao[i]);
     }
     return ketQua;
 }
 
-// =====================================================================
-// DOC / GHI FILE
-// =====================================================================
+std::vector<Vehicle*> Shop::timKiemTheoLoai(const std::string& loai) const {
+    std::vector<Vehicle*> ketQua;
+    std::string loaiThuong = chuyenChuThuong(loai);
+    for (const auto& xe : danhSachXe) {
+        if (xe && chuyenChuThuong(xe->getLoaiXe()) == loaiThuong) {
+            ketQua.push_back(xe.get());
+        }
+    }
+    return ketQua;
+}
 
-void Shop::ghiFileDuLieu(const string& tenFile) const {
+void Shop::sapXepTheoGia(bool tangDan) {
+    std::stable_sort(danhSachXe.begin(), danhSachXe.end(),
+                     [tangDan](const std::unique_ptr<Vehicle>& a,
+                               const std::unique_ptr<Vehicle>& b) {
+                         if (tangDan) {
+                             return a->getGiaBan() < b->getGiaBan();
+                         }
+                         return a->getGiaBan() > b->getGiaBan();
+                     });
+}
+
+void Shop::sapXepTheoLoai() {
+    std::stable_sort(danhSachXe.begin(), danhSachXe.end(),
+                     [](const std::unique_ptr<Vehicle>& a,
+                        const std::unique_ptr<Vehicle>& b) {
+                         if (a->getLoaiXe() != b->getLoaiXe()) {
+                             return a->getLoaiXe() < b->getLoaiXe();
+                         }
+                         return a->getMaXe() < b->getMaXe();
+                     });
+}
+
+Bill Shop::banXe(const std::string& maKH,
+                 const std::map<std::string, int>& gioHang,
+                 double phanTramGiam) {
+    
+    if (gioHang.empty()) {
+        throw LoiCuaHang("Gio hang rong, khong the lap hoa don.");
+    }
+    if (!(phanTramGiam >= 0.0 && phanTramGiam <= 100.0)) {
+        throw LoiCuaHang("Phan tram giam gia phai nam trong khoang 0..100.");
+    }
+    const Customer* kh = timKhachHang(maKH);
+    if (!kh) {
+        throw LoiCuaHang("Khong tim thay khach hang co ma: " + maKH);
+    }
+
+    
+    for (const auto& [maXe, soLuong] : gioHang) {
+        kiemTraDu(maXe, soLuong);
+    }
+
+   
+    int soMoi = soThuTuHoaDon + 1;
+    std::string maHD = taoMaHoaDon(soMoi);
+    while (std::any_of(danhSachHoaDon.begin(), danhSachHoaDon.end(),
+                       [&maHD](const Bill& b) { return b.getMaHoaDon() == maHD; })) {
+        ++soMoi;
+        maHD = taoMaHoaDon(soMoi);
+    }
+
+    Bill hd(maHD, *kh, layNgayHienTai(), phanTramGiam);
+    for (const auto& [maXe, soLuong] : gioHang) {
+        hd.themDong(*timTheoMa(maXe), soLuong);
+    }
+    danhSachHoaDon.push_back(std::move(hd));
+    soThuTuHoaDon = soMoi;
+
+    
+    for (const auto& [maXe, soLuong] : gioHang) {
+        Vehicle* xe = timTheoMa(maXe);
+        xe->setSoLuongTon(xe->getSoLuongTon() - soLuong);
+    }
+
+    return danhSachHoaDon.back();
+}
+
+std::map<std::string, int> Shop::thongKeSoLuongBanTheoLoai() const {
+    std::map<std::string, int> ketQua;
+    for (const Bill& hd : danhSachHoaDon) {
+        for (const BillItem& dong : hd.getDanhSachDong()) {
+            ketQua[dong.getXe().getLoaiXe()] += dong.getSoLuong();
+        }
+    }
+    return ketQua;
+}
+
+std::map<std::string, double> Shop::thongKeDoanhThuTheoThang() const {
+    std::map<std::string, double> ketQua;
+    for (const Bill& hd : danhSachHoaDon) {
+        ketQua[trichThang(hd.getNgayLap())] += hd.tinhTongTien();
+    }
+    return ketQua;
+}
+
+std::vector<Vehicle*> Shop::top10XeGiaCaoNhat() const {
+    std::vector<Vehicle*> banSao;
+    banSao.reserve(danhSachXe.size());
+    for (const auto& xe : danhSachXe) {
+        if (xe) {
+            banSao.push_back(xe.get());
+        }
+    }
+    std::stable_sort(banSao.begin(), banSao.end(),
+                     [](const Vehicle* a, const Vehicle* b) {
+                         return a->getGiaBan() > b->getGiaBan();
+                     });
+    if (banSao.size() > 10) {
+        banSao.resize(10);
+    }
+    return banSao;
+}
+
+void Shop::docFileDuLieu(const std::string& tenFile) {
+    
+    std::vector<std::unique_ptr<Vehicle>> xeTam =
+        FileManager::docDanhSachXe(tenFile + "_xe.txt");
+    std::vector<Customer> khTam =
+        FileManager::docKhachHang(tenFile + "_khachhang.txt");
+    std::vector<Bill> hdTam =
+        FileManager::docHoaDon(tenFile + "_hoadon.txt");
+
+    
+    std::set<std::string> tapMaXe;
+    for (const auto& xe : xeTam) {
+        if (!xe) {
+            throw LoiCuaHang("Tep xe chua doi tuong rong.");
+        }
+        kiemTraHopLeXe(*xe);
+        if (!tapMaXe.insert(xe->getMaXe()).second) {
+            throw LoiCuaHang("Du lieu tep xe bi trung ma xe: " + xe->getMaXe());
+        }
+    }
+
+   
+    std::set<std::string> tapMaKH;
+    std::set<std::string> tapSDT;
+    for (const Customer& kh : khTam) {
+        if (!tapMaKH.insert(kh.getMaKH()).second) {
+            throw LoiCuaHang("Du lieu tep khach hang bi trung ma KH: " + kh.getMaKH());
+        }
+        if (!tapSDT.insert(kh.getSoDienThoai()).second) {
+            throw LoiCuaHang("Du lieu tep khach hang bi trung so dien thoai: " +
+                             kh.getSoDienThoai());
+        }
+    }
+
+   
+    std::set<std::string> tapMaHD;
+    int maxSoThuTu = 0;
+    for (const Bill& hd : hdTam) {
+        if (!tapMaHD.insert(hd.getMaHoaDon()).second) {
+            throw LoiCuaHang("Du lieu tep hoa don bi trung ma HD: " + hd.getMaHoaDon());
+        }
+        int so = tachSoHoaDon(hd.getMaHoaDon());
+        if (so > maxSoThuTu) {
+            maxSoThuTu = so;
+        }
+    }
+
+    
+    danhSachXe = std::move(xeTam);
+    danhSachKH = std::move(khTam);
+    danhSachHoaDon = std::move(hdTam);
+    soThuTuHoaDon = maxSoThuTu;
+}
+
+void Shop::ghiFileDuLieu(const std::string& tenFile) const {
     FileManager::ghiDanhSachXe(tenFile + "_xe.txt", danhSachXe);
-    ghiKhachHang(tenFile + "_khachhang.txt", danhSachKH);
+    FileManager::ghiKhachHang(tenFile + "_khachhang.txt", danhSachKH);
     FileManager::ghiHoaDon(tenFile + "_hoadon.txt", danhSachHoaDon);
 }
 
-void Shop::docFileDuLieu(const string& tenFile) {
-    // Buoc 1: don sach du lieu cu (nho delete xe truoc khi clear, neu khong se ro bo nho).
-    int soXeCu = danhSachXe.size();
-    for (int i = 0; i < soXeCu; ++i) {
-        delete danhSachXe[i];
+void Shop::hienThiTonKho() const {
+    std::cout << "=== TON KHO CUA HANG: " << tenCuaHang << " ===\n";
+    if (danhSachXe.empty()) {
+        std::cout << "(Kho hien dang trong)\n";
+        return;
     }
-    danhSachXe.clear();
-    danhSachKH.clear();
-    danhSachHoaDon.clear();
-
-    const string fileXe = tenFile + "_xe.txt";
-    const string fileKhach = tenFile + "_khachhang.txt";
-    const string fileHoaDon = tenFile + "_hoadon.txt";
-
-    // Buoc 2: xe. FileManager tra ve vector<Vehicle*> do no new -> ta phai nhan hoac delete tung con.
-    if (tonTaiFile(fileXe)) {
-        vector<Vehicle*> xeDoc = FileManager::docDanhSachXe(fileXe);
-        int soXeDoc = xeDoc.size();
-        for (int i = 0; i < soXeDoc; ++i) {
-            Vehicle* xe = xeDoc[i];
-            if (!themXe(xe)) {  // trung ma trong file: bo xe nay va giai phong no
-                cerr << "Canh bao: bo qua xe trung ma trong " << fileXe << "\n";
-                delete xe;
-            }
+    for (const auto& xe : danhSachXe) {
+        if (xe) {
+            std::cout << *xe << '\n';
         }
-    } else {
-        cout << "Chua co file " << fileXe << ", bo qua.\n";
+    }
+}
+
+int Shop::kiemTraTonKho(const std::string& maXe) const {
+    const Vehicle* xe = timTheoMa(maXe);
+    if (!xe) {
+        return -1;
+    }
+    return xe->getSoLuongTon();
+}
+
+bool Shop::nhapThemSoLuong(const std::string& maXe, int soLuong) {
+    if (soLuong <= 0) {
+        return false;
+    }
+    Vehicle* xe = timTheoMa(maXe);
+    if (!xe) {
+        return false;
+    }
+    if (xe->getSoLuongTon() > std::numeric_limits<int>::max() - soLuong) {
+        return false;
+    }
+    xe->setSoLuongTon(xe->getSoLuongTon() + soLuong);
+    return true;
+}
+
+bool Shop::capNhatSoLuongTon(const std::string& maXe, int soLuongMoi) {
+    if (soLuongMoi < 0) {
+        return false;
+    }
+    Vehicle* xe = timTheoMa(maXe);
+    if (!xe) {
+        return false;
+    }
+    xe->setSoLuongTon(soLuongMoi);
+    return true;
+}
+
+bool Shop::themKhachHang(const Customer& kh) {
+    for (const Customer& hienCo : danhSachKH) {
+        if (hienCo.getMaKH() == kh.getMaKH() ||
+            hienCo.getSoDienThoai() == kh.getSoDienThoai()) {
+            return false;
+        }
+    }
+    danhSachKH.push_back(kh);
+    return true;
+}
+
+bool Shop::suaKhachHang(const std::string& maKH, const Customer& khMoi) {
+    std::size_t viTri = danhSachKH.size();
+    for (std::size_t i = 0; i < danhSachKH.size(); ++i) {
+        if (danhSachKH[i].getMaKH() == maKH) {
+            viTri = i;
+            break;
+        }
+    }
+    if (viTri == danhSachKH.size()) {
+        return false;
+    }
+    for (std::size_t i = 0; i < danhSachKH.size(); ++i) {
+        if (i == viTri) {
+            continue;
+        }
+        if (danhSachKH[i].getMaKH() == khMoi.getMaKH() ||
+            danhSachKH[i].getSoDienThoai() == khMoi.getSoDienThoai()) {
+            return false;
+        }
+    }
+    danhSachKH[viTri] = khMoi;
+    return true;
+}
+
+bool Shop::xoaKhachHang(const std::string& maKH) {
+    auto it = std::find_if(danhSachKH.begin(), danhSachKH.end(),
+                           [&maKH](const Customer& kh) { return kh.getMaKH() == maKH; });
+    if (it == danhSachKH.end()) {
+        return false;
+    }
+    
+    for (const Bill& hd : danhSachHoaDon) {
+        if (hd.getMaKH() == maKH) {
+            return false;
+        }
+    }
+    danhSachKH.erase(it);
+    return true;
+}
+
+Customer* Shop::timKhachHang(const std::string& maKH) {
+    for (Customer& kh : danhSachKH) {
+        if (kh.getMaKH() == maKH) {
+            return &kh;
+        }
+    }
+    return nullptr;
+}
+
+const Customer* Shop::timKhachHang(const std::string& maKH) const {
+    for (const Customer& kh : danhSachKH) {
+        if (kh.getMaKH() == maKH) {
+            return &kh;
+        }
+    }
+    return nullptr;
+}
+
+void Shop::hienThiDanhSachKhachHang() const {
+    std::cout << "=== DANH SACH KHACH HANG ===\n";
+    if (danhSachKH.empty()) {
+        std::cout << "(Chua co khach hang nao)\n";
+        return;
+    }
+    for (const Customer& kh : danhSachKH) {
+        kh.hienThiThongTin();
+        std::cout << "----------------------------\n";
+    }
+}
+
+void Shop::xemLichSuMuaHang(const std::string& maKH) const {
+    std::vector<const Bill*> ds = timHoaDonTheoKhach(maKH);
+    std::cout << "=== LICH SU MUA HANG CUA " << maKH << " ===\n";
+    if (ds.empty()) {
+        std::cout << "(Khong co hoa don nao)\n";
+        return;
+    }
+    for (const Bill* hd : ds) {
+        hd->inHoaDon();
+    }
+}
+
+std::vector<Bill*> Shop::timHoaDonTheoKhach(const std::string& maKH) {
+    std::vector<Bill*> ketQua;
+    for (Bill& hd : danhSachHoaDon) {
+        if (hd.getMaKH() == maKH) {
+            ketQua.push_back(&hd);
+        }
+    }
+    return ketQua;
+}
+
+std::vector<const Bill*> Shop::timHoaDonTheoKhach(const std::string& maKH) const {
+    std::vector<const Bill*> ketQua;
+    for (const Bill& hd : danhSachHoaDon) {
+        if (hd.getMaKH() == maKH) {
+            ketQua.push_back(&hd);
+        }
+    }
+    return ketQua;
+}
+
+bool Shop::huyHoaDon(const std::string& maHD) {
+    auto it = std::find_if(danhSachHoaDon.begin(), danhSachHoaDon.end(),
+                           [&maHD](const Bill& hd) { return hd.getMaHoaDon() == maHD; });
+    if (it == danhSachHoaDon.end()) {
+        return false;
     }
 
-    // Buoc 3: khach hang.
-    if (tonTaiFile(fileKhach)) {
-        danhSachKH = docKhachHang(fileKhach);
-    } else {
-        cout << "Chua co file " << fileKhach << ", bo qua.\n";
+   
+    std::map<std::string, int> canHoan;
+    for (const BillItem& dong : it->getDanhSachDong()) {
+        const std::string maXe = dong.getXe().getMaXe();
+        int sl = dong.getSoLuong();
+        if (sl <= 0) {
+            return false;
+        }
+        int& tong = canHoan[maXe];
+        if (tong > std::numeric_limits<int>::max() - sl) {
+            return false;
+        }
+        tong += sl;
     }
 
-    // Buoc 4: hoa don.
-    if (tonTaiFile(fileHoaDon)) {
-        danhSachHoaDon = FileManager::docHoaDon(fileHoaDon);
-    } else {
-        cout << "Chua co file " << fileHoaDon << ", bo qua.\n";
+   
+    for (const auto& [maXe, slHoan] : canHoan) {
+        const Vehicle* xe = timTheoMa(maXe);
+        if (!xe) {
+            return false;
+        }
+        if (xe->getSoLuongTon() > std::numeric_limits<int>::max() - slHoan) {
+            return false;
+        }
     }
+
+    
+    for (const auto& [maXe, slHoan] : canHoan) {
+        Vehicle* xe = timTheoMa(maXe);
+        xe->setSoLuongTon(xe->getSoLuongTon() + slHoan);
+    }
+    danhSachHoaDon.erase(it);
+    return true;
+}
+
+void Shop::xemChiTietHoaDon(const std::string& maHD) const {
+    for (const Bill& hd : danhSachHoaDon) {
+        if (hd.getMaHoaDon() == maHD) {
+            hd.inHoaDon();
+            return;
+        }
+    }
+    std::cout << "Khong tim thay hoa don co ma: " << maHD << '\n';
 }
