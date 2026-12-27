@@ -1,36 +1,62 @@
 #include "Motorbike.h"
 
-Motorbike::Motorbike(const std::string& maXe, const std::string& tenXe,
-              const std::string& hangSanXuat, int namSanXuat,
-              double giaBan, int soLuongTon,
-              int phanKhoi, const std::string& loaiXeMay):Vehicle(maXe, tenXe, hangSanXuat, namSanXuat, giaBan, soLuongTon), phanKhoi(phanKhoi), loaiXeMay(loaiXeMay) {}
- Motorbike::~Motorbike(){}
-  int getphanKhoi()const
-  { 
+#include <iostream>
+
+Motorbike::Motorbike(const std::string& maXe,
+                     const std::string& tenXe,
+                     const std::string& hangSanXuat,
+                     int namSanXuat,
+                     const std::string& mauSac,
+                     double giaBan,
+                     int soLuongTon,
+                     const std::string& loaiNhienLieu,
+                     double congSuat,
+                     double trongLuong,
+                     int phanKhoi,
+                     const std::string& loaiXeMay)
+    : Vehicle(maXe,
+              tenXe,
+              hangSanXuat,
+              namSanXuat,
+              mauSac,
+              giaBan,
+              soLuongTon,
+              loaiNhienLieu,
+              congSuat,
+              trongLuong),
+      phanKhoi(phanKhoi),
+      loaiXeMay(loaiXeMay) {}
+
+int Motorbike::getPhanKhoi() const {
     return phanKhoi;
-  }            
-  std::string getloaiXeMay()const
-  {
+}
+
+std::string Motorbike::getLoaiXeMay() const {
     return loaiXeMay;
-  }
-  std::string getLoaiXe() const 
-  {
-    return "Xe may";
-  }
-  double tinhPhiBaoTri() const 
-  {
-    if(phanKhoi < 150)
-    {
-        return 0.01*getGiaBan();
-    }
-    else 
-    {
-        return 0.01*getGiaBan() + 200000;
-    }
-  }
-  void Motorbike :: hienThiThongTin() const
-  {
-                Vehicle::hienThiThongTin();   
-                std::cout<<"phan khoi:"<<getphanKhoi()<<std::endl;
-                std::cout<<"loai xe may:"<<getloaiXeMay() <<std::endl;
-  }
+}
+
+void Motorbike::hienThiThongTin() const {
+    Vehicle::hienThiThongTin();
+    std::cout << "Phan khoi: " << phanKhoi << " cc\n"
+              << "Loai xe may: " << loaiXeMay << '\n'
+              << "Phi bao tri: " << dinhDangSoThuc(tinhPhiBaoTri()) << " VND\n";
+}
+
+double Motorbike::tinhPhiBaoTri() const {
+    return giaBan * 0.015 + phanKhoi * 3000.0;
+}
+
+std::string Motorbike::getLoaiXe() const {
+    return "Motorbike";
+}
+
+std::unique_ptr<Vehicle> Motorbike::clone() const {
+    return std::make_unique<Motorbike>(*this);
+}
+
+std::vector<std::string> Motorbike::layTruong() const {
+    std::vector<std::string> truong = Vehicle::layTruong();
+    truong.push_back(std::to_string(phanKhoi));
+    truong.push_back(loaiXeMay);
+    return truong;
+}
